@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE FRONTLINE | Journalism Beyond Headlines</title>
+<style>
+:root {
+  --red:#b5222b;
+  --ink:#171717;
+  --muted:#777;
+  --line:#e5e5e5;
+  --paper:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+font-family:Arial,sans-serif}
+header{border-bottom:1px solid var(--line)}
+.top{text-align:center;background:#171717;color:white;
+padding:9px;font-size:10px;letter-spacing:2px}
+.brand{text-align:center;padding:24px 12px 17px}
+.brand h1{font-family:Georgia,serif;font-size:clamp(34px,6vw,56px);
+letter-spacing:-2px;margin:0;font-weight:900}
+.brand p{font-size:10px;letter-spacing:3px;margin:7px 0 0}
+nav{display:flex;justify-content:center;gap:24px;
+padding:13px;overflow-x:auto;white-space:nowrap;
+border-top:1px solid var(--line)}
+nav button{border:0;background:none;font-size:12px;
+font-weight:bold;cursor:pointer}
+nav button:hover,.active{color:var(--red)}
+.container{max-width:1180px;margin:auto;padding:25px 20px}
+.breaking{background:#191919;color:white;padding:12px;
+font-size:12px;display:flex;gap:12px}
+.breaking b{color:#ff7777;white-space:nowrap}
+.eyebrow{color:var(--red);font-weight:bold;
+font-size:11px;letter-spacing:1.5px}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;
+gap:30px;padding:35px 0;border-bottom:1px solid var(--line)}
+.hero h2{font: bold clamp(32px,5vw,54px)/1.08 Georgia,serif;
+margin:12px 0}
+.hero p{color:var(--muted);line-height:1.7}
+.hero img{width:100%;height:300px;object-fit:cover}
+.meta{font-size:11px;color:var(--muted)}
+.section-title{font: bold 26px Georgia,serif;
+border-bottom:2px solid #171717;padding-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.story{border-bottom:1px solid var(--line);padding-bottom:20px}
+.story img{width:100%;height:170px;object-fit:cover}
+.story h3{font: bold 21px/1.25 Georgia,serif}
+.story p{font-size:13px;color:var(--muted);line-height:1.6}
+button,.action{cursor:pointer}
+.newsletter{background:#f4f3f0;padding:35px;
+text-align:center;margin-top:45px}
+.newsletter h2{font: bold 32px Georgia,serif}
+input,textarea,select{padding:12px;border:1px solid #ccc;
+font:inherit;width:100%;margin:7px 0}
+.primary{background:var(--red);color:white;border:0;
+padding:13px 20px;font-weight:bold}
+footer{background:#171717;color:white;padding:35px 20px;
+text-align:center;margin-top:45px}
+footer p{color:#bbb;font-size:12px}
+#dashboard{display:none}
+.panel{background:#f5f5f5;padding:20px;margin:20px 0}
+@media(max-width:700px){
+ .hero{grid-template-columns:1fr}
+ .grid{grid-template-columns:1fr 1fr}
+ nav{justify-content:flex-start;gap:17px}
+ .hero img{height:220px}
+}
+@media(max-width:450px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div class="top">INDEPENDENT JOURNALISM • GLOBAL PERSPECTIVE</div>
+<div class="brand">
+<h1>THE FRONTLINE</h1>
+<p>JOURNALISM BEYOND HEADLINES</p>
+</div>
+<nav id="navigation">
+<button class="active" onclick="filterNews('All')">HOME</button>
+<button onclick="filterNews('India')">INDIA</button>
+<button onclick="filterNews('World')">WORLD</button>
+<button onclick="filterNews('Politics')">POLITICS</button>
+<button onclick="filterNews('Business')">BUSINESS</button>
+<button onclick="filterNews('Technology')">TECHNOLOGY</button>
+<button onclick="filterNews('Sports')">SPORTS</button>
+<button onclick="filterNews('Entertainment')">ENTERTAINMENT</button>
+<button onclick="filterNews('Opinion')">OPINION</button>
+</nav>
+</header>
+
+<main id="homepage" class="container">
+<div class="breaking"><b>BREAKING NEWS</b>
+<span id="ticker">Independent journalism. Informed perspectives.</span></div>
+
+<section class="hero">
+<div>
+<div class="eyebrow">THE FRONTLINE • EDITOR'S PICK</div>
+<h2>The world, reported with perspective.</h2>
+<p>Independent reporting, thoughtful analysis and the stories shaping our world.</p>
+<div class="meta">THE FRONTLINE EDITORIAL DESK</div>
+</div>
+<img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1000"
+alt="Modern newsroom">
+</section>
+
+<h2 class="section-title" id="sectionTitle">Latest Stories</h2>
+<div class="grid" id="stories"></div>
+
+<section class="newsletter">
+<div class="eyebrow">THE FRONTLINE NEWSLETTER</div>
+<h2>Stay informed. Stay ahead.</h2>
+<p>Get our latest stories and editorial perspectives in your inbox.</p>
+<form id="newsletterForm">
+<input type="email" placeholder="Your email address" required>
+<button class="primary">SUBSCRIBE</button>
+</form>
+<p id="newsletterMessage"></p>
+</section>
+</main>
+
+<section id="dashboard" class="container">
+<h2>THE FRONTLINE | Newsroom</h2>
+<p>Editorial management preview</p>
+<div class="panel">
+<h3>Write a new article</h3>
+<form id="articleForm">
+<input id="headline" placeholder="Article headline" required>
+<select id="category">
+<option>India</option><option>World</option>
+<option>Politics</option><option>Business</option>
+<option>Technology</option><option>Sports</option>
+<option>Entertainment</option><option>Opinion</option>
+</select>
+<input id="author" placeholder="Author name" required>
+<input id="imageUrl" type="url" placeholder="Image URL (optional)">
+<textarea id="summary" placeholder="Article summary" required></textarea>
+<textarea id="body" placeholder="Full article text" rows="8" required></textarea>
+<button class="primary">PUBLISH PREVIEW</button>
+</form>
+</div>
+<button class="primary" onclick="showHome()">Back to website</button>
+</section>
+
+<footer>
+<h2 style="font-family:Georgia">THE FRONTLINE</h2>
+<p>JOURNALISM BEYOND HEADLINES</p>
+<p>About Us | Contact | Editorial Policy | Privacy Policy</p>
+<p>© 2026 THE FRONTLINE. All rights reserved.</p>
+<button onclick="showDashboard()" style="background:none;color:white;border:1px solid #777;padding:9px">Newsroom preview</button>
+</footer>
+
+<script>
+let articles = [
+ {title:"Understanding the changing global landscape",
+ category:"World",author:"Editorial Desk",
+ summary:"A closer look at the international developments shaping today's world.",
+ image:"https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=700"},
+ {title:"Markets, business and the changing economy",
+ category:"Business",author:"Editorial Desk",
+ summary:"Examining the latest trends and developments in the global economy.",
+ image:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=700"},
+ {title:"Technology and innovation: What comes next?",
+ category:"Technology",author:"Editorial Desk",
+ summary:"Exploring the ideas and innovations transforming our future.",
+ image:"https://images.unsplash.com/photo-1518770660439-4636190af475?w=700"}
+];
+
+function render(list=articles){
+ document.getElementById("stories").innerHTML=list.map((a)=>`
+ <article class="story">
+ <img src="${safe(a.image)}" alt="">
+ <div class="eyebrow">${safe(a.category)}</div>
+ <h3>${safe(a.title)}</h3>
+ <p>${safe(a.summary)}</p>
+ <div class="meta">By ${safe(a.author)}</div>
+ </article>`).join("");
+}
+function safe(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function filterNews(category){
+ const list=category==="All"?articles:
+ articles.filter(a=>a.category===category);
+ document.getElementById("sectionTitle").textContent=
+ category==="All"?"Latest Stories":category+" News";
+ render(list);
+}
+function showDashboard(){
+ document.getElementById("homepage").style.display="none";
+ document.getElementById("navigation").style.display="none";
+ document.getElementById("dashboard").style.display="block";
+ window.scrollTo(0,0);
+}
+function showHome(){
+ document.getElementById("dashboard").style.display="none";
+ document.getElementById("homepage").style.display="block";
+ document.getElementById("navigation").style.display="flex";
+ render();
+ window.scrollTo(0,0);
+}
+document.getElementById("articleForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ articles.unshift({
+ title:document.getElementById("headline").value,
+ category:document.getElementById("category").value,
+ author:document.getElementById("author").value,
+ summary:document.getElementById("summary").value,
+ image:document.getElementById("imageUrl").value ||
+ "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=700"
+ });
+ alert("Article added to this browser preview!");
+ e.target.reset();
+});
+document.getElementById("newsletterForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ document.getElementById("newsletterMessage").textContent=
+ "Thank you for your interest! Newsletter delivery will be enabled after backend setup.";
+ e.target.reset();
+});
+render();
+</script>
+</body>
+</html>

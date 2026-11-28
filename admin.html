@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newsroom | THE FRONTLINE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#171717;font-family:Arial,sans-serif}
+header{background:#171717;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
+header h1{font: bold 27px Georgia;margin:0}
+header small{color:#ddd}
+main{max-width:1100px;margin:35px auto;padding:0 20px}
+.panel{background:white;padding:25px;border-radius:9px;margin-bottom:20px;border:1px solid #e5e5e5}
+input,textarea,select{display:block;width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:4px;font:inherit}
+textarea{min-height:130px}
+button{padding:12px 18px;border:0;border-radius:4px;background:#ae2029;color:white;cursor:pointer;font-weight:bold}
+button.secondary{background:#333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.muted{color:#777;font-size:13px}
+.hidden{display:none!important}
+.article{padding:15px 0;border-bottom:1px solid #ddd}
+.article h3{font-family:Georgia;font-size:20px}
+.tag{font-size:11px;color:#ae2029;font-weight:bold;text-transform:uppercase}
+#message{padding:10px 0;color:#ae2029}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>THE FRONTLINE</h1>
+<small>NEWSROOM MANAGEMENT SYSTEM</small>
+</div>
+<button id="logout" class="secondary hidden">Log out</button>
+</header>
+
+<main>
+<section id="login" class="panel">
+<h2>Newsroom Login</h2>
+<p class="muted">Sign in with your authorised newsroom account.</p>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Email address" required>
+<input id="password" type="password" placeholder="Password" required>
+<button type="submit">Secure Login</button>
+</form>
+<div id="message" role="status"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="panel">
+<div class="row">
+<div>
+<h2>Newsroom Dashboard</h2>
+<p id="userInfo" class="muted"></p>
+</div>
+<span class="tag">Authenticated</span>
+</div>
+</div>
+
+<div class="panel">
+<h2>Create a news article</h2>
+<form id="articleForm">
+<input id="title" placeholder="Article headline" required maxlength="200">
+<select id="category" required></select>
+<input id="summary" placeholder="Short article summary" required maxlength="500">
+<textarea id="content" placeholder="Write the complete article here..." required></textarea>
+<input id="image" type="url" placeholder="Featured image URL (optional)">
+<select id="status">
+<option value="draft">Save as draft</option>
+<option value="review">Submit for editorial review</option>
+<option value="published">Publish now</option>
+<option value="scheduled">Scheduled (date required)</option>
+</select>
+<input id="schedule" type="datetime-local">
+<label><input id="breaking" type="checkbox" style="width:auto;display:inline"> Mark as breaking news</label>
+<br><br>
+<button type="submit">Save Article</button>
+</form>
+<div id="articleMessage" role="status"></div>
+</div>
+
+<div class="panel">
+<div class="row">
+<h2>Articles</h2>
+<button class="secondary" onclick="loadArticles()">Refresh</button>
+</div>
+<div id="articleList">Loading articles...</div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "ydeuybakbwhgdfhffbtb";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkZXV5YmFrYndoZ2RmaGZmYnRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODU0MjUsImV4cCI6MjExMTQ2MTQyNX0.Vj9TL2jToLdfA5UpG7BXw6eXGbxvwRxVVU0PECiklPA";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentRole = null;
+let categories = [];
+
+const $ = id => document.getElementById(id);
+
+function message(id,text){
+  $(id).textContent = text;
+}
+
+function slugify(value){
+  return value.toLowerCase().trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-")
+    .replace(/^-|-$/g,"") + "-" +
+    crypto.randomUUID().slice(0,8);
+}
+
+function safe(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function loadSession(){
+  const {data:{session}} = await client.auth.getSession();
+  if(session) await enterDashboard(session.user);
+}
+
+async function enterDashboard(user){
+  currentUser = user;
+  const {data:profile,error} = await client
+    .from("profiles")
+    .select("full_name,role")
+    .eq("id",user.id)
+    .single();
+
+  if(error || !profile){
+    message("message","Could not load your newsroom profile.");
+    await client.auth.signOut();
+    return;
+  }
+
+  currentRole = profile.role;
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  $("userInfo").textContent =
+    (profile.full_name || user.email) + " • " + currentRole;
+
+  await loadCategories();
+  await loadArticles();
+}
+
+async function loadCategories(){
+  const {data,error} = await client
+    .from("categories").select("id,name").order("name");
+
+  if(error){
+    message("articleMessage",error.message);
+    return;
+  }
+
+  categories = data || [];
+  $("category").innerHTML = categories.map(c=>
+    `<option value="${safe(c.id)}">${safe(c.name)}</option>`
+  ).join("");
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  message("message","Signing in...");
+  const {data,error} = await client.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+  if(error){
+    message("message",error.message);
+    return;
+  }
+  await enterDashboard(data.user);
+});
+
+$("articleForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  message("articleMessage","Saving article...");
+
+  const status = $("status").value;
+  const scheduled = $("schedule").value;
+
+  if(status === "published" && !["admin","editor"].includes(currentRole)){
+    message("articleMessage","Only editors and administrators can publish.");
+    return;
+  }
+
+  if(status === "scheduled" && !scheduled){
+    message("articleMessage","Please select a scheduled publication date.");
+    return;
+  }
+
+  const payload = {
+    title:$("title").value.trim(),
+    slug:slugify($("title").value),
+    summary:$("summary").value.trim(),
+    content:$("content").value.trim(),
+    featured_image:$("image").value.trim() || null,
+    category_id:$("category").value,
+    author_id:currentUser.id,
+    status:status,
+    breaking_news:$("breaking").checked,
+    published_at:status === "published" ? new Date().toISOString() : null,
+    scheduled_at:status === "scheduled" ? new Date(scheduled).toISOString() : null
+  };
+
+  const {error} = await client.from("articles").insert(payload);
+
+  if(error){
+    message("articleMessage","Could not save: "+error.message);
+    return;
+  }
+
+  message("articleMessage","Article saved successfully.");
+  $("articleForm").reset();
+  await loadArticles();
+});
+
+async function loadArticles(){
+  const {data,error} = await client
+    .from("articles")
+    .select("id,title,slug,status,breaking_news,created_at,author_id")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("articleList").textContent = "Unable to load articles: "+error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("articleList").textContent = "No articles yet. Create your first story above.";
+    return;
+  }
+
+  $("articleList").innerHTML = data.map(a=>{
+    const canEdit = ["admin","editor"].includes(currentRole) ||
+      (a.author_id === currentUser.id &&
+       ["draft","review"].includes(a.status));
+
+    return `<div class="article">
+      <div class="tag">${safe(a.status)} ${a.breaking_news ? " • BREAKING" : ""}</div>
+      <h3>${safe(a.title)}</h3>
+      <p class="muted">${safe(new Date(a.created_at).toLocaleString())}</p>
+      ${canEdit ? `<button class="secondary" onclick="editArticle('${a.id}')">Edit</button>` : ""}
+    </div>`;
+  }).join("");
+}
+
+window.editArticle = async id=>{
+  const {data:a,error} = await client
+    .from("articles").select("*").eq("id",id).single();
+
+  if(error || !a){
+    message("articleMessage","Unable to open article.");
+    return;
+  }
+
+  $("title").value = a.title;
+  $("summary").value = a.summary || "";
+  $("content").value = a.content || "";
+  $("image").value = a.featured_image || "";
+  $("category").value = a.category_id || "";
+  $("status").value = a.status;
+  $("breaking").checked = a.breaking_news;
+
+  message("articleMessage",
+    "Article loaded into the form. Editing and updating existing records will be enabled in the next CMS iteration.");
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+$("logout").addEventListener("click",async()=>{
+  await client.auth.signOut();
+  location.reload();
+});
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(event === "SIGNED_OUT"){
+    $("dashboard").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("logout").classList.add("hidden");
+  }
+});
+
+loadSession();
+</script>
+</body>
+</html>
